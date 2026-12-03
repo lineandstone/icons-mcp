@@ -7,7 +7,7 @@ pkg = json.load(open(os.path.join(R, 'package.json')))
 manifest = {
   "manifest_version": "0.3",
   "name": "lineandstone-icons",
-  "display_name": "LINE & STONE Icons",
+  "display_name": "LINE & STONE Icon Picker",
   "version": pkg["version"],
   "description": "Search LINE & STONE line icons by meaning and insert real SVG or React/Vue code.",
   "long_description": "Your assistant finds the right icon by meaning and inserts a real one instead of drawing its own. 100 free icons work right away. If you bought LINE & STONE Icons, the full set unlocks from your download in Downloads (zip or folder), or from the folder you choose below. Everything stays on your computer.",
@@ -31,7 +31,7 @@ manifest = {
     {"name": "list_categories", "description": "List categories and what is unlocked"}
   ],
   "keywords": ["icons", "svg", "line icons", "react", "vue", "design"],
-  "license": "MIT (code); icons under LICENSE-ICONS-FREE.txt or your purchase licence",
+  "license": "MIT (code); free icons: Essentials CC BY 4.0, others LINE & STONE Free License 1.0; paid icons under your purchase licence",
   "compatibility": {"platforms": ["darwin", "win32", "linux"], "runtimes": {"node": ">=18.0.0"}}
 }
 os.makedirs(os.path.join(R, 'dist'), exist_ok=True)
