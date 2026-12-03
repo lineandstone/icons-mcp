@@ -54,9 +54,14 @@ Icons are read from your own disk. Nothing is uploaded, and the tool never conta
 |---|---|
 | `search_icons` | Find icons by meaning ("checkout basket", "low battery", "stop the agent"); shows whether each is free, licensed or locked |
 | `get_icon` | Return one icon as SVG (1 / 1.25 / 1.5 px, any size) or React / Vue usage |
+| `map_icons` | Map icon names from Lucide, Heroicons, Tabler, Phosphor, Feather or Material (also react-icons names like `HiOutlineXMark`) to LINE & STONE in one call: exact, close or none |
 | `list_categories` | List categories and how many icons you can use |
 
 Locked icons return a preview and a link instead of artwork, so your assistant won't fake one.
+
+### Switching from another icon library
+
+Ask your assistant: *"Replace all the icons in this project with LINE & STONE."* It calls `map_icons` with every imported name, swaps each import for the LINE & STONE component, and leaves any icon without a match (for example brand logos) in place and tells you which ones. The name table (`data/aliases.json`) covers the everyday interface icons of Lucide, Heroicons, Tabler, Phosphor, Feather and Material Symbols; "close" means the nearest LINE & STONE symbol, which looks a little different.
 
 ## Licences
 
