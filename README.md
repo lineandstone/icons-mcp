@@ -1,4 +1,4 @@
-# LINE & STONE Icons — MCP server
+# LINE & STONE Icon Picker — MCP server
 
 Let your AI coding assistant find the right icon by meaning and insert a real one — no hand-drawn SVG, no guessing names.
 
