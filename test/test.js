@@ -10,13 +10,15 @@ const tool = async (name, args) => (await rpc('tools/call', { name, arguments: a
 const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
 assert.equal(init.result.serverInfo.name, 'lineandstone-icons');
 p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
-const tl = await rpc('tools/list', {}); assert.deepEqual(tl.result.tools.map((t) => t.name), ['search_icons', 'get_icon', 'list_categories']);
+const tl = await rpc('tools/list', {}); assert.deepEqual(tl.result.tools.map((t) => t.name), ['search_icons', 'get_icon', 'map_icons', 'list_categories']);
 const queries = ['pause the agent', 'checkout basket', 'shopping cart', 'low battery', 'electric guitar', 'settings', 'home', 'robot arm welding', 'tea', 'launch to production'];
 for (const q of queries) { const r = await tool('search_icons', { query: q, limit: 3 }); console.log(q.padEnd(22), '→', r.results.map((x) => `${x.name}(${x.status})`).join(', ')); }
 const free = await tool('get_icon', { name: 'home', strokeWidth: 1.5 }); assert.equal(free.status, 'free'); assert.match(free.svg, /stroke-width="1.5"/); assert.ok(free.credit);
 const paid = await tool('get_icon', { name: 'agent-pause' }); console.log('agent-pause →', paid.status, paid.svg ? 'svg ' + paid.svg.length : paid.buy);
 const react = await tool('get_icon', { name: 'home', format: 'react', size: 20 }); assert.equal(react.usage, '<LsHome size={20} strokeWidth={1} />');
 const bad = await tool('get_icon', { name: 'gitar electric' }); assert.ok(bad.error); console.log('typo →', bad.suggestions.join(', '));
+const mp = await tool('map_icons', { names: ['MagnifyingGlassIcon', 'X', 'Loader2', 'IconSearch', 'HiOutlineXMark', 'Squares2X2Icon', 'Twitter'] });
+assert.deepEqual(mp.results.map((r) => r.to), ['search', 'close', 'loader', 'search', 'close', 'grid', null]); console.log('map_icons', JSON.stringify(mp.summary));
 const cats = await tool('list_categories', {}); assert.equal(cats.categories.length, 17); console.log('usable', cats.categories.reduce((a, c) => a + c.usable, 0));
 const unk = await rpc('foo/bar', {}); assert.equal(unk.error.code, -32601);
 console.log('OK'); p.kill();
