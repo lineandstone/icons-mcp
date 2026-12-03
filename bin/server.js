@@ -11,6 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
 const INDEX = JSON.parse(readFileSync(join(HERE, '..', 'data', 'index.json'), 'utf8'));
 const FREE = JSON.parse(readFileSync(join(HERE, '..', 'data', 'free.json'), 'utf8'));
+const ALIASES = JSON.parse(readFileSync(join(HERE, '..', 'data', 'aliases.json'), 'utf8')).libraries;
 const SITE = 'https://lineandstoneco.com';
 const UTM = 'utm_source=mcp&utm_medium=tool&utm_campaign=icons-mcp';
 const WEIGHTS = ['1', '1.25', '1.5'];
@@ -52,6 +53,48 @@ function componentPkg() {
   return null;
 }
 
+// ---------- other icon libraries -> LINE & STONE (data/aliases.json) ----------
+const LIBS = ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material'];
+const LIBNAME = { lucide: 'lucide', 'lucide-react': 'lucide', heroicons: 'heroicons', '@heroicons/react': 'heroicons', hero: 'heroicons', tabler: 'tabler', '@tabler/icons-react': 'tabler',
+  phosphor: 'phosphor', '@phosphor-icons/react': 'phosphor', feather: 'feather', 'react-feather': 'feather', material: 'material', 'material-symbols': 'material', 'material-icons': 'material', '@mui/icons-material': 'material' };
+const PREFIX = { Lu: 'lucide', Hi2: 'heroicons', Hi: 'heroicons', Tb: 'tabler', Pi: 'phosphor', Fi: 'feather', Md: 'material' }; // react-icons
+// "MagnifyingGlassIcon", "HiOutlineXMark", "IconSearch", "LuLoader2", "search_outlined", "arrow-left" -> { lib, name: "kebab-case" }
+function normalize(raw) {
+  let s = String(raw || '').trim().split(/[\s.]/).pop(); let lib = null;
+  const m = s.match(/^(Lu|Hi2|Hi|Tb|Pi|Fi|Md)(?=[A-Z])/);
+  if (m) { lib = PREFIX[m[1]]; s = s.slice(m[1].length).replace(/^(Outline|Solid|Mini|Micro)(?=[A-Z])/, ''); if (lib === 'material') s = s.replace(/^(Outlined|Outline|Round|Sharp|TwoTone)(?=[A-Z])/, ''); }
+  if (/^Icon[A-Z0-9]/.test(s)) { s = s.slice(4); lib = lib || 'tabler'; }
+  if (/^.+Icon$/.test(s) && /[A-Za-z0-9]Icon$/.test(s)) { s = s.slice(0, -4); lib = lib || 'heroicons'; }
+  s = s.replace(/(Outlined|TwoTone|Rounded|Sharp)$/, '').replace(/([a-z])([A-Z0-9])/g, '$1-$2').replace(/([0-9])([A-Z])/g, '$1-$2').replace(/([A-Z])([A-Z][a-z])/g, '$1-$2');
+  return { lib, name: s.toLowerCase().replace(/[_\s]+/g, '-').replace(/-+/g, '-').replace(/(\d)-?x-?(\d)/g, '$1x$2').replace(/^-|-$/g, '') };
+}
+function alias(raw, library) {
+  const { lib, name } = normalize(raw);
+  const pref = LIBNAME[String(library || '').toLowerCase()] || lib;
+  const order = pref ? [pref, ...LIBS.filter((l) => l !== pref)] : LIBS;
+  const base = name.replace(/-(filled|fill|solid|bold|duotone|outline|outlined|regular|light|thin)$/, ''); // LINE & STONE is line-only: a filled original maps to its line version
+  for (const [n, q] of [[name, null], ...(base !== name ? [[base, 'close']] : [])]) {
+    for (const l of order) { const v = ALIASES[l] && ALIASES[l][n]; if (v) return { name, lib: l, to: v.replace(/~$/, ''), match: q || (v.endsWith('~') ? 'close' : 'exact') }; }
+    if (BY.has(n)) return { name, lib: null, to: n, match: q || 'exact' };
+  }
+  return { name, lib: pref || null, to: null, match: 'none' };
+}
+function mapIcons({ names = [], library } = {}) {
+  load();
+  const list = (Array.isArray(names) ? names : String(names).split(/[,\n]/)).map((x) => String(x).trim()).filter(Boolean).slice(0, 300);
+  const out = list.map((from) => {
+    const a = alias(from, library);
+    if (!a.to) return { from, to: null, match: 'none', suggestions: search({ query: a.name.replace(/-/g, ' '), limit: 3 }).results.map((r) => r.name),
+      note: 'No LINE & STONE equivalent in the name table. Pick a suggestion only if it means the same thing; otherwise keep the original icon and tell the user.' };
+    const i = BY.get(a.to);
+    return { from, to: a.to, match: a.match, title: i.t, status: status(i), component: i.comp, ...(a.match === 'close' ? { note: 'Nearest LINE & STONE symbol; looks a little different from the original.' } : {}) };
+  });
+  const n = (k) => out.filter((x) => x.match === k).length;
+  return { library: LIBNAME[String(library || '').toLowerCase()] || library || 'auto', summary: { total: out.length, exact: n('exact'), close: n('close'), none: n('none'), locked: out.filter((x) => x.status === 'locked').length },
+    next: 'Replace each icon with get_icon(to). Keep the original where match is "none" and list those for the user. If any are "locked", tell the user they are in the paid set before inserting.',
+    results: out };
+}
+
 // ---------- search ----------
 const STOP = new Set(['a', 'an', 'the', 'for', 'of', 'to', 'in', 'on', 'and', 'or', 'with', 'icon', 'icons', 'button', 'my', 'our', 'that', 'this', 'add', 'use', 'show']);
 const stem = (w) => w.replace(/(ing|ers|er|es|ed|s)$/, '') || w;
@@ -81,7 +124,8 @@ function search({ query = '', category, limit = 10 }) {
   const lim = Math.max(1, Math.min(50, Number(limit) || 10));
   let pool = ICONS;
   if (category) { const c = String(category).toLowerCase(); pool = pool.filter((i) => i.c === c || (CATS[i.c] || '').toLowerCase() === c); }
-  const res = (qt.length ? pool.map((i) => [score(i, q, qt), i]).filter((x) => x[0] > 0) : pool.map((i) => [0, i]))
+  const al = q ? alias(String(query).trim().replace(/\s+/g, '-')) : null; // also a name from another icon library? (MagnifyingGlassIcon, arrow path, X)
+  const res = (qt.length ? pool.map((i) => [score(i, q, qt) + (al && al.to === i.n ? 500 : 0), i]).filter((x) => x[0] > 0) : pool.map((i) => [0, i]))
     .sort((a, b) => b[0] - a[0] || (status(a[1]) === 'locked') - (status(b[1]) === 'locked') || a[1].n.localeCompare(b[1].n))
     .slice(0, lim);
   return { query, count: res.length,
@@ -132,14 +176,17 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What the icon is for, in plain words' }, category: { type: 'string', description: 'Optional category id or name, e.g. ai-and-agents' }, limit: { type: 'number', description: '1–50, default 10' } }, required: ['query'] } },
   { name: 'get_icon', description: 'Get one LINE & STONE icon ready to paste: inline SVG, or a React / Vue component usage if the Team / Dev package is installed. Locked icons return a preview and buy link instead; do not substitute a hand-drawn icon.',
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Icon name from search_icons, e.g. agent-pause' }, strokeWidth: { type: 'number', enum: [1, 1.25, 1.5], description: 'Default 1. Keep one weight per screen.' }, format: { type: 'string', enum: ['svg', 'react', 'vue'], description: 'Default: component if @lineandstone/icons-react or -vue is in package.json, else svg' }, size: { type: 'number', description: 'Pixel size, default 24' } }, required: ['name'] } },
+  { name: 'map_icons', description: 'Map icon names from another library (Lucide, Heroicons, Tabler, Phosphor, Feather, Material, react-icons) to LINE & STONE in one call. Use it first when the user asks to replace or migrate the icons in a project: pass every imported icon name exactly as written (e.g. "MagnifyingGlassIcon", "Loader2", "IconSearch", "HiOutlineXMark"). Returns the LINE & STONE name, exact / close / none, and status for each.',
+    inputSchema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Icon names as written in the code' }, library: { type: 'string', description: 'Optional: lucide, heroicons, tabler, phosphor, feather or material' } }, required: ['names'] } },
   { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked. Use it when the user asks why paid icons are locked.', inputSchema: { type: 'object', properties: {} } },
 ];
-const INSTRUCTIONS = 'LINE & STONE line icons (24 px grid; 1, 1.25 and 1.5 px strokes; round caps). When the UI needs an icon: call search_icons with what the icon is for, then get_icon. Use only icons this tool returns; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the project README or credits.';
+const INSTRUCTIONS = 'LINE & STONE line icons (24 px grid; 1, 1.25 and 1.5 px strokes; round caps). When the UI needs an icon: call search_icons with what the icon is for, then get_icon. To replace another icon library in a project (Lucide, Heroicons, Tabler, Phosphor, Feather, Material), first call map_icons with every imported icon name, then get_icon for each mapped name; keep the original where there is no match and tell the user. Use only icons this tool returns; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the project README or credits.';
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function call(name, args = {}) {
   if (name === 'search_icons') return search(args);
   if (name === 'get_icon') return getIcon(args);
+  if (name === 'map_icons') return mapIcons(args);
   if (name === 'list_categories') return { version: INDEX.version, unlock: unlockInfo(), categories: INDEX.categories.map((c) => ({ id: c.id, name: c.name, count: c.count, usable: ICONS.filter((i) => i.c === c.id && status(i) !== 'locked').length })) };
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
