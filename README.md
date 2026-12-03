@@ -6,7 +6,7 @@ Ask *"add a pause button to each agent card"* and your assistant searches LINE &
 
 - **Line icons on one 24 px grid**, round caps and joins, in **1, 1.25 and 1.5 px** strokes.
 - **Search by meaning**: names, natural English titles and keywords for every icon.
-- **100 free icons** work right away, no account, no API key.
+- **100 free icons** work right away, no account, no API key (50 of them open source under CC BY 4.0).
 - **The full set** (1,877 icons in 17 categories, including AI & Agents and Oriental Living) unlocks automatically from the download you already bought — locally, offline.
 - Works with Cursor, Claude Code, Claude Desktop, VS Code (Copilot agent mode), Windsurf and any MCP client.
 
@@ -61,7 +61,7 @@ Locked icons return a preview and a link instead of artwork, so your assistant w
 ## Licences
 
 - **Code**: MIT (see `LICENSE`).
-- **Free icons**: free for personal and commercial projects, **credit required** — add `Icons by LINE & STONE - lineandstoneco.com` to your README or credits. No resale or redistribution as icons, no logos, no AI training. Full terms: `LICENSE-ICONS-FREE.txt`.
+- **Free icons**: credit `Icons by LINE & STONE - lineandstoneco.com` in your README or credits. The 50 Essentials are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (use anywhere, including open source); the other 50 use the LINE & STONE Free License 1.0 (no redistribution as icons, no logos, no AI training). Details: `LICENSE-ICONS-FREE.txt`.
 - **Paid icons**: never shipped in this package; they stay under the licence you bought. Get the full set at [lineandstoneco.com](https://lineandstoneco.com/pricing/?utm_source=github&utm_medium=readme&utm_campaign=icons-mcp).
 
 LINE & STONE — From stone to work. · lineandstoneco@gmail.com

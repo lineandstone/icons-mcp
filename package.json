@@ -1,6 +1,6 @@
 {
   "name": "@lineandstone/icons-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server for LINE & STONE line icons: your AI coding assistant searches icons by meaning and inserts real SVG or React/Vue components. 100 free icons; the full set unlocks automatically from your own download.",
   "type": "module",
   "bin": {
