@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // LINE & STONE Icons — MCP server (stdio). No dependencies.
 // Free: the 100 free icons in 1 / 1.25 / 1.5 px. Full set: point LS_ICONS_DIR at your unzipped LINE & STONE download.
-// Code: MIT. Icons: free icons under LICENSE-ICONS-FREE.txt; paid icons under your own purchase licence.
+// Code: MIT. Icons: free icons under LICENSE-ICONS-FREE.txt (Essentials CC BY 4.0, others LINE & STONE Free License); paid icons under your own purchase licence.
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,7 +122,7 @@ function getIcon({ name, strokeWidth = 1, format, size = 24 }) {
     out.format = 'svg'; out.svg = sized(svg, size);
     out.note = 'Inline as-is; color follows currentColor. Keep one stroke weight per screen. For an icon-only button, add an aria-label.';
   }
-  if (st === 'free') out.credit = `Free icon. Credit required, e.g. in your README or credits: "${CREDIT}". License: ${SITE}/license/#free`;
+  if (st === 'free') { const cc = i.c === 'essentials'; out.license = cc ? 'CC-BY-4.0' : 'LINE & STONE Free License 1.0'; out.credit = `Free icon (${cc ? 'CC BY 4.0, https://creativecommons.org/licenses/by/4.0/' : 'LINE & STONE Free License 1.0: no redistribution as icons, no logos, no AI training; ' + SITE + '/license/#free-license'}). Credit it in your README or credits: "${CREDIT}".`; }
   return out;
 }
 
@@ -134,7 +134,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Icon name from search_icons, e.g. agent-pause' }, strokeWidth: { type: 'number', enum: [1, 1.25, 1.5], description: 'Default 1. Keep one weight per screen.' }, format: { type: 'string', enum: ['svg', 'react', 'vue'], description: 'Default: component if @lineandstone/icons-react or -vue is in package.json, else svg' }, size: { type: 'number', description: 'Pixel size, default 24' } }, required: ['name'] } },
   { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked. Use it when the user asks why paid icons are locked.', inputSchema: { type: 'object', properties: {} } },
 ];
-const INSTRUCTIONS = 'LINE & STONE line icons (24 px grid; 1, 1.25 and 1.5 px strokes; round caps). When the UI needs an icon: call search_icons with what the icon is for, then get_icon. Use only icons this tool returns; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free icons need a credit line in the project README.';
+const INSTRUCTIONS = 'LINE & STONE line icons (24 px grid; 1, 1.25 and 1.5 px strokes; round caps). When the UI needs an icon: call search_icons with what the icon is for, then get_icon. Use only icons this tool returns; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the project README or credits.';
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 function call(name, args = {}) {
