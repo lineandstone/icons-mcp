@@ -27,6 +27,7 @@ manifest = {
   },
   "tools": [
     {"name": "search_icons", "description": "Find icons by meaning"},
+    {"name": "map_icons", "description": "Map Lucide, Heroicons, Tabler, Phosphor, Feather or Material icon names to LINE & STONE"},
     {"name": "get_icon", "description": "Get one icon as SVG or React / Vue code"},
     {"name": "list_categories", "description": "List categories and what is unlocked"}
   ],
