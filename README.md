@@ -7,20 +7,25 @@ Ask *"add a pause button to each agent card"* and your assistant searches LINE &
 - **Line icons on one 24 px grid**, round caps and joins, in **1, 1.25 and 1.5 px** strokes.
 - **Search by meaning**: names, natural English titles and keywords for every icon.
 - **100 free icons** work right away, no account, no API key.
-- **The full set** (1,877 icons in 17 categories, including AI & Agents and Oriental Living) unlocks from the download you already bought — locally, offline.
+- **The full set** (1,877 icons in 17 categories, including AI & Agents and Oriental Living) unlocks automatically from the download you already bought — locally, offline.
 - Works with Cursor, Claude Code, Claude Desktop, VS Code (Copilot agent mode), Windsurf and any MCP client.
 
-Requires Node.js 18 or later.
+## Install (one click)
 
-## Install
+| App | How |
+|---|---|
+| **Claude Desktop** | Download [lineandstone-icons.mcpb](https://github.com/lineandstone/icons-mcp/releases/latest/download/lineandstone-icons.mcpb) and double-click it. Nothing else to install. |
+| **Cursor** | [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=lineandstone-icons&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkBsaW5lYW5kc3RvbmUvaWNvbnMtbWNwIl19) |
+| **VS Code** (Copilot agent mode) | [Install in VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522lineandstone-icons%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540lineandstone%252Ficons-mcp%2522%255D%257D) |
+| **Claude Code** | `claude mcp add lineandstone-icons -- npx -y @lineandstone/icons-mcp` |
+| **Every app at once** | In a terminal: `npx -y @lineandstone/icons-mcp setup` — adds the tool to Cursor, Claude Code, Claude Desktop, Windsurf and VS Code, whichever you have. |
 
-### Claude Code
-```bash
-claude mcp add lineandstone-icons -- npx -y @lineandstone/icons-mcp
-```
+Cursor, VS Code, Claude Code and `setup` need [Node.js](https://nodejs.org) 18 or later. Claude Desktop does not.
 
-### Cursor
-`.cursor/mcp.json` in your project (or `~/.cursor/mcp.json` for all projects):
+Or just tell your assistant: *"Install the LINE & STONE icons MCP server: run `npx -y @lineandstone/icons-mcp setup`."*
+
+<details><summary>Manual config</summary>
+
 ```json
 {
   "mcpServers": {
@@ -28,42 +33,18 @@ claude mcp add lineandstone-icons -- npx -y @lineandstone/icons-mcp
   }
 }
 ```
+Cursor: `~/.cursor/mcp.json` · Claude Desktop: `claude_desktop_config.json` · Windsurf: `~/.codeium/windsurf/mcp_config.json`. VS Code uses `"servers"` instead of `"mcpServers"` and adds `"type": "stdio"`.
+</details>
 
-### VS Code (Copilot agent mode)
-`.vscode/mcp.json`:
-```json
-{
-  "servers": {
-    "lineandstone-icons": { "type": "stdio", "command": "npx", "args": ["-y", "@lineandstone/icons-mcp"] }
-  }
-}
-```
+## Unlock the full set (buyers): nothing to set up
 
-### Claude Desktop / Windsurf / others
-Add the same `command` and `args` to the client's MCP configuration (`claude_desktop_config.json`, `~/.codeium/windsurf/mcp_config.json`, …).
+Keep your LINE & STONE download in **Downloads** (or on the Desktop) — the `.zip` as it arrived, or the unzipped folder, any tier. The tool finds it the first time your assistant asks for an icon. When you download a newer version, it switches to the newest one.
 
-## Unlock the full set (buyers)
+Keep it somewhere else? Run `npx -y @lineandstone/icons-mcp setup /path/to/download`, choose the folder in Claude Desktop's extension settings, or set `LS_ICONS_DIR` yourself.
 
-Unzip your LINE & STONE download (any tier — Basic, Pro or Team / Dev) and point `LS_ICONS_DIR` at the folder:
+Not unlocking? Ask your assistant *"why are LINE & STONE icons locked?"* — the tool tells it where it looked and what to do. Or run `npx -y @lineandstone/icons-mcp --check`.
 
-```json
-{
-  "mcpServers": {
-    "lineandstone-icons": {
-      "command": "npx",
-      "args": ["-y", "@lineandstone/icons-mcp"],
-      "env": { "LS_ICONS_DIR": "/Users/you/Downloads/lineandstone-icons-team-v1.1.0" }
-    }
-  }
-}
-```
-Claude Code: `claude mcp add lineandstone-icons -e LS_ICONS_DIR=/path/to/download -- npx -y @lineandstone/icons-mcp`
-
-Windows paths work too, e.g. `C:\\Users\\you\\Downloads\\lineandstone-icons-team-v1.1.0`.
-
-Icons are read from your own disk. Nothing is uploaded, and the tool never contacts our servers.
-
-Check your setup: `LS_ICONS_DIR=/path/to/download npx -y @lineandstone/icons-mcp --check`
+Icons are read from your own disk. Nothing is uploaded, and the tool never contacts our servers. On macOS your app may ask once for access to Downloads; allow it so the tool can see your download.
 
 **Team / Dev:** if `@lineandstone/icons-react` or `@lineandstone/icons-vue` is in your project's `package.json`, the tool returns component code (`<LsAgentPause size={20} strokeWidth={1} />`) instead of inline SVG.
 

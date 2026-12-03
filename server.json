@@ -7,19 +7,19 @@
     "url": "https://github.com/lineandstone/icons-mcp",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@lineandstone/icons-mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "LS_ICONS_DIR",
-          "description": "Optional. Path to your unzipped LINE & STONE download to unlock the full set.",
+          "description": "Optional. Your LINE & STONE download (folder or .zip) if it is not in Downloads; found automatically otherwise.",
           "isRequired": false,
           "isSecret": false,
           "format": "string"
