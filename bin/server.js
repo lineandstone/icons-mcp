@@ -2,10 +2,10 @@
 // LINE & STONE Icons — MCP server (stdio). No dependencies.
 // Free: the 100 free icons in 1 / 1.25 / 1.5 px. Full set: point LS_ICONS_DIR at your unzipped LINE & STONE download.
 // Code: MIT. Icons: free icons under LICENSE-ICONS-FREE.txt; paid icons under your own purchase licence.
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { homedir } from 'node:os';
+import { locate } from './locate.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -19,25 +19,25 @@ const CATS = Object.fromEntries(INDEX.categories.map((c) => [c.id, c.name]));
 const ICONS = INDEX.icons.slice();
 const BY = new Map(ICONS.map((i) => [i.n, i]));
 
-// ---------- full set from the buyer's own download (LS_ICONS_DIR) ----------
-function findSvgRoot(dir) {
-  if (!dir) return null;
-  const d = resolve(dir.replace(/^~(?=$|[\\/])/, homedir()));
-  const cands = [d, join(d, '..')];
-  try { for (const x of readdirSync(d)) cands.push(join(d, x)); } catch { return null; }
-  for (const c of cands) { try { if (statSync(join(c, 'svg', '1px')).isDirectory()) return join(c, 'svg'); } catch {} }
-  return null;
-}
-const SVG_ROOT = findSvgRoot(process.env.LS_ICONS_DIR);
+// ---------- full set from the buyer's own download ----------
+// Looked up on the first tool call (not at start-up), then cached. LS_ICONS_DIR is optional:
+// without it we look for the download (folder or .zip) in Downloads / Desktop.
+let LOC = null;
 const OWNED = new Map(); // name -> category folder
-if (SVG_ROOT) {
-  for (const cat of readdirSync(join(SVG_ROOT, '1px'))) {
-    let files = []; try { files = readdirSync(join(SVG_ROOT, '1px', cat)); } catch { continue; }
-    for (const f of files) if (f.endsWith('.svg')) {
-      const n = f.slice(0, -4); OWNED.set(n, cat);
-      if (!BY.has(n)) { const i = { n, t: n.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' '), c: cat, k: [], comp: 'Ls' + n.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(''), f: false }; ICONS.push(i); BY.set(n, i); }
-    }
+function load() {
+  if (LOC) return LOC;
+  LOC = locate(process.env.LS_ICONS_DIR);
+  if (LOC.source) for (const [n, cat] of LOC.source.owned) {
+    OWNED.set(n, cat);
+    if (!BY.has(n)) { const cap = (w) => w[0].toUpperCase() + w.slice(1); const i = { n, t: n.split('-').map(cap).join(' '), c: cat, k: [], comp: 'Ls' + n.split('-').map(cap).join(''), f: false }; ICONS.push(i); BY.set(n, i); }
   }
+  return LOC;
+}
+const HOW = 'Put your LINE & STONE download (the .zip or the unzipped folder) in Downloads, then ask again. Or run `npx -y @lineandstone/icons-mcp setup` once.';
+function unlockInfo() {
+  const L = load();
+  if (L.source) return { unlocked: true, icons: OWNED.size, from: L.source.path, kind: L.source.kind, ...(L.envBad ? { warning: `LS_ICONS_DIR (${process.env.LS_ICONS_DIR}) has no icons; using the download found in ${L.source.path} instead.` } : {}) };
+  return { unlocked: false, lookedIn: L.dirs, ...(L.envBad ? { problem: `LS_ICONS_DIR is set to ${process.env.LS_ICONS_DIR}, but there is no svg/1px folder or LINE & STONE .zip there.` } : {}), howToUnlock: HOW };
 }
 const status = (i) => (i.f ? 'free' : OWNED.has(i.n) ? 'licensed' : 'locked');
 
@@ -75,6 +75,7 @@ function score(i, q, qt) {
   return s;
 }
 function search({ query = '', category, limit = 10 }) {
+  load();
   const q = String(query).toLowerCase().trim();
   const qt = toks(q).filter((t) => !STOP.has(t));
   const lim = Math.max(1, Math.min(50, Number(limit) || 10));
@@ -84,7 +85,7 @@ function search({ query = '', category, limit = 10 }) {
     .sort((a, b) => b[0] - a[0] || (status(a[1]) === 'locked') - (status(b[1]) === 'locked') || a[1].n.localeCompare(b[1].n))
     .slice(0, lim);
   return { query, count: res.length,
-    note: SVG_ROOT ? 'Full set unlocked from LS_ICONS_DIR.' : 'Free icons can be inserted now. "locked" icons are part of the paid set; set LS_ICONS_DIR to your download to unlock them.',
+    note: LOC.source ? `Full set unlocked from ${LOC.source.path}.` : 'Free icons can be inserted now. "locked" icons are part of the paid LINE & STONE set; prefer a free icon, or tell the user how to unlock (see get_icon).',
     results: res.map(([, i]) => ({ name: i.n, title: i.t, category: CATS[i.c] || i.c, keywords: i.k.slice(0, 8), status: status(i), component: i.comp })) };
 }
 
@@ -92,10 +93,11 @@ function search({ query = '', category, limit = 10 }) {
 function readSvg(i, w) {
   if (i.f && FREE[i.n]) return FREE[i.n][w];
   if (!OWNED.has(i.n)) return null;
-  try { return readFileSync(join(SVG_ROOT, w + 'px', OWNED.get(i.n), i.n + '.svg'), 'utf8').trim(); } catch { return null; }
+  try { return (LOC.source.read(i.n, w) || '').trim() || null; } catch { return null; }
 }
 const sized = (svg, size) => svg.replace(/<svg\b([^>]*)>/, (m, a) => '<svg' + a.replace(/\s(width|height)="[^"]*"/g, '') + ` width="${size}" height="${size}">`);
 function getIcon({ name, strokeWidth = 1, format, size = 24 }) {
+  load();
   const n = String(name || '').trim().toLowerCase().replace(/\s+/g, '-');
   const i = BY.get(n);
   if (!i) {
@@ -106,7 +108,7 @@ function getIcon({ name, strokeWidth = 1, format, size = 24 }) {
   if (!WEIGHTS.includes(w)) return { error: 'strokeWidth must be 1, 1.25 or 1.5.' };
   const st = status(i);
   const page = `${SITE}/icons/${i.c}/${i.n}/?${UTM}`;
-  if (st === 'locked') return { name: i.n, title: i.t, status: 'locked', message: `"${i.t}" is part of the LINE & STONE paid set, so it can't be inserted yet. Do not draw a substitute; use a free icon or ask the user.`, preview: page, buy: `${SITE}/pricing/?${UTM}`, unlock: 'Already bought it? Set LS_ICONS_DIR to the unzipped download folder and restart the tool.' };
+  if (st === 'locked') return { name: i.n, title: i.t, status: 'locked', message: `"${i.t}" is part of the LINE & STONE paid set, so it can't be inserted yet. Do not draw a substitute; use a free icon or ask the user.`, preview: page, buy: `${SITE}/pricing/?${UTM}`, unlock: unlockInfo() };
   const comp = format === 'react' || format === 'vue' ? format : format === 'svg' ? null : componentPkg();
   const out = { name: i.n, title: i.t, category: CATS[i.c] || i.c, status: st, strokeWidth: Number(w) };
   if (comp) {
@@ -116,7 +118,7 @@ function getIcon({ name, strokeWidth = 1, format, size = 24 }) {
     out.note = 'Requires the LINE & STONE Team / Dev package installed in this project. For an icon-only button, add an aria-label.';
   } else {
     const svg = readSvg(i, w);
-    if (!svg) return { error: `Could not read "${i.n}" from LS_ICONS_DIR.` };
+    if (!svg) return { error: `Could not read "${i.n}" from ${LOC.source ? LOC.source.path : 'the download'}. The file may have been moved; ask again after putting the download back in Downloads.` };
     out.format = 'svg'; out.svg = sized(svg, size);
     out.note = 'Inline as-is; color follows currentColor. Keep one stroke weight per screen. For an icon-only button, add an aria-label.';
   }
@@ -130,7 +132,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What the icon is for, in plain words' }, category: { type: 'string', description: 'Optional category id or name, e.g. ai-and-agents' }, limit: { type: 'number', description: '1–50, default 10' } }, required: ['query'] } },
   { name: 'get_icon', description: 'Get one LINE & STONE icon ready to paste: inline SVG, or a React / Vue component usage if the Team / Dev package is installed. Locked icons return a preview and buy link instead; do not substitute a hand-drawn icon.',
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Icon name from search_icons, e.g. agent-pause' }, strokeWidth: { type: 'number', enum: [1, 1.25, 1.5], description: 'Default 1. Keep one weight per screen.' }, format: { type: 'string', enum: ['svg', 'react', 'vue'], description: 'Default: component if @lineandstone/icons-react or -vue is in package.json, else svg' }, size: { type: 'number', description: 'Pixel size, default 24' } }, required: ['name'] } },
-  { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts and how many icons are usable right now.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked. Use it when the user asks why paid icons are locked.', inputSchema: { type: 'object', properties: {} } },
 ];
 const INSTRUCTIONS = 'LINE & STONE line icons (24 px grid; 1, 1.25 and 1.5 px strokes; round caps). When the UI needs an icon: call search_icons with what the icon is for, then get_icon. Use only icons this tool returns; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free icons need a credit line in the project README.';
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -138,7 +140,7 @@ const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
 function call(name, args = {}) {
   if (name === 'search_icons') return search(args);
   if (name === 'get_icon') return getIcon(args);
-  if (name === 'list_categories') return { version: INDEX.version, unlocked: !!SVG_ROOT, categories: INDEX.categories.map((c) => ({ id: c.id, name: c.name, count: c.count, usable: ICONS.filter((i) => i.c === c.id && status(i) !== 'locked').length })) };
+  if (name === 'list_categories') return { version: INDEX.version, unlock: unlockInfo(), categories: INDEX.categories.map((c) => ({ id: c.id, name: c.name, count: c.count, usable: ICONS.filter((i) => i.c === c.id && status(i) !== 'locked').length })) };
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
 function handle(msg) {
@@ -160,9 +162,13 @@ function handle(msg) {
 }
 
 if (process.argv.includes('--version')) { console.log(PKG.version); process.exit(0); }
+if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 if (process.argv.includes('--check')) { // quick self-check for the install guide
-  console.log(`LINE & STONE Icons MCP ${PKG.version} · data ${INDEX.version} · ${ICONS.length} icons · free ${Object.keys(FREE).length}`);
-  console.log(SVG_ROOT ? `Full set unlocked: ${OWNED.size} icons from ${SVG_ROOT}` : process.env.LS_ICONS_DIR ? `LS_ICONS_DIR set but no svg/1px folder found in ${process.env.LS_ICONS_DIR}` : 'Free mode (LS_ICONS_DIR not set)');
+  const u = unlockInfo();
+  console.log(`LINE & STONE Icons MCP ${PKG.version} · data ${INDEX.version} · ${INDEX.icons.length} icons · free ${Object.keys(FREE).length}`);
+  console.log(u.unlocked ? `Full set unlocked: ${u.icons} icons from ${u.from}` : `Free mode. Looked in: ${u.lookedIn.join(', ')}`);
+  if (u.warning || u.problem) console.log(u.warning || u.problem);
+  if (!u.unlocked) console.log('Bought the full set? ' + u.howToUnlock);
   process.exit(0);
 }
 let buf = '';
