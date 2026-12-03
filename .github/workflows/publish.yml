@@ -5,7 +5,7 @@ on:
   release:
     types: [published]
 permissions:
-  contents: read
+  contents: write   # attach the Claude Desktop bundle to the release
   id-token: write
 jobs:
   publish:
@@ -20,3 +20,9 @@ jobs:
       - run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Build the Claude Desktop bundle and attach it to this release
+        run: |
+          python3 scripts/build-mcpb.py
+          gh release upload "${{ github.event.release.tag_name }}" dist/lineandstone-icons.mcpb --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
