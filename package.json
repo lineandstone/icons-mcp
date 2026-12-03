@@ -1,0 +1,16 @@
+{
+  "name": "@lineandstone/icons-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for LINE & STONE line icons: your AI coding assistant searches icons by meaning and inserts real SVG or React/Vue components. 100 free icons; the full set unlocks from your own download.",
+  "type": "module",
+  "bin": { "lineandstone-icons-mcp": "bin/server.js" },
+  "files": ["bin/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node test/test.js" },
+  "keywords": ["mcp", "model-context-protocol", "icons", "line-icons", "svg", "react", "vue", "cursor", "claude", "ai-agents", "lineandstone"],
+  "homepage": "https://lineandstoneco.com/",
+  "repository": { "type": "git", "url": "git+https://github.com/lineandstone/icons-mcp.git" },
+  "author": "LINE & STONE (Pin Huang) <lineandstoneco@gmail.com>",
+  "license": "SEE LICENSE IN LICENSE",
+  "mcpName": "io.github.lineandstone/icons-mcp"
+}
